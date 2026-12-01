@@ -1,0 +1,16 @@
+node_modules/
+android/app/build/
+android/build/
+android/.gradle/
+android/.idea/
+android/local.properties
+*.keystore
+*.jks
+.DS_Store
+keystore/
+keystore.properties
+dist/
+*.apk
+*.aab
+.claude/settings.local.json
+android/app/libs/*.aar

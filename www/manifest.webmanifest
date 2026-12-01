@@ -1,0 +1,16 @@
+{
+  "name": "Zaman Kalesi — Chrono Defense",
+  "short_name": "Zaman Kalesi",
+  "description": "Orta Çağ'dan uzay çağına uzanan 2D Tower Defense: organik rastgele haritalar, elmas Market'i, Rebirth ve hava desteği.",
+  "lang": "tr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#2a211a",
+  "theme_color": "#2a211a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

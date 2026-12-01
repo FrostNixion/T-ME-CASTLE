@@ -1,0 +1,26 @@
+{
+  "name": "zaman-kalesi-chrono-defense",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Zaman Kalesi / Chrono Defense — Capacitor ile Android'e paketlenmeye hazır 2D Tower Defense",
+  "scripts": {
+    "serve": "npx --yes http-server www -p 5173 -c-1",
+    "android:add": "npx cap add android",
+    "android:assets": "npx capacitor-assets generate --android --iconBackgroundColor #3b2f25 --iconBackgroundColorDark #3b2f25 --splashBackgroundColor #2a211a --splashBackgroundColorDark #2a211a",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android",
+    "android": "npx cap sync android && npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/haptics": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

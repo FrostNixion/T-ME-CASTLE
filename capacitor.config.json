@@ -1,0 +1,27 @@
+{
+  "appId": "com.chronodefense.zamankalesi",
+  "appName": "Zaman Kalesi",
+  "webDir": "www",
+  "backgroundColor": "#2a211a",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 300,
+      "backgroundColor": "#2a211a",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true
+    },
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK",
+      "backgroundColor": "#2a211a"
+    }
+  }
+}

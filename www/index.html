@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#2a211a">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Zaman Kalesi">
+  <meta name="application-name" content="Zaman Kalesi">
+  <meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
+  <meta name="msapplication-tap-highlight" content="no">
+  <meta name="description" content="Zaman Kalesi / Chrono Defense — Orta Çağ'dan uzay çağına uzanan 2D Tower Defense. Organik rastgele haritalar, elmas Market'i, Rebirth ve hava desteği.">
+  <title>Zaman Kalesi — Chrono Defense</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-era="0">
+  <canvas id="game" aria-label="Oyun alanı"></canvas>
+
+  <div id="ui">
+    <!-- ================================================================ HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-stats">
+        <div class="stat lives" id="hudLives" title="Can">
+          <canvas class="ico px" width="12" height="12" data-px="heart" aria-hidden="true"></canvas>
+          <span class="val" id="livesVal">20</span>
+        </div>
+        <div class="stat gold" id="hudGold" title="Altın">
+          <canvas class="ico px" id="goldIco" width="12" height="12" data-px="coin" aria-hidden="true"></canvas>
+          <span class="val" id="goldVal">0</span>
+        </div>
+        <div class="stat wave" title="Dalga">
+          <canvas class="ico px" width="12" height="12" data-px="wave" aria-hidden="true"></canvas>
+          <span class="lbl" id="eraLbl">1000</span>
+          <span class="val" id="waveVal">0/10</span>
+        </div>
+      </div>
+      <div class="hud-ctrl">
+        <button id="btnEarly" class="btn-early hidden" data-act="early" aria-label="Erken dalga çağır">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l8 6-8 6zM12 6l8 6-8 6z" fill="currentColor" stroke="#1d1a17" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          <span class="eb"><b id="earlyLabel">ERKEN DALGA</b><small><span id="earlyBonus">+0</span> altın · <span id="earlyTime">0s</span></small></span>
+        </button>
+        <div class="speed" id="speedGroup" role="group" aria-label="Oyun hızı">
+          <button data-act="speed" data-v="1" class="on">1x</button><button data-act="speed" data-v="2">2x</button><button data-act="speed" data-v="3">3x</button>
+        </div>
+        <button id="btnPause" class="icon-btn" data-act="pause" aria-label="Duraklat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================ Hava desteği -->
+    <button id="btnSupport" class="support-btn hidden" data-act="support" aria-label="Hava desteği">
+      <span class="sup-ico" id="supIco"></span>
+      <span class="sup-name" id="supName">Destek</span>
+      <span class="sup-cost"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#f2c14e" stroke="#1d1a17" stroke-width="2"/></svg><b id="supCost">0</b></span>
+      <span class="sup-cd" id="supCd"></span>
+    </button>
+    <div id="supportBanner" class="support-banner hidden">Hedef bölgeye dokun · iptal için desteğe tekrar dokun</div>
+
+    <!-- ================================================================ Oyun içi katmanlar -->
+    <div id="bossBar" class="hidden">
+      <div class="bb-name" id="bossName">BOSS</div>
+      <div class="bb-track"><div class="bb-hp" id="bossHp"></div></div>
+      <div class="bb-track sh"><div class="bb-sh" id="bossShield"></div></div>
+    </div>
+    <div id="toastWrap"></div>
+    <div id="banner" class="banner"></div>
+    <div id="enemyInfo" class="enemy-info hidden" data-act="infoClose"></div>
+    <div id="hint" class="hint hidden" role="status" aria-live="polite">
+      <svg class="hint-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="7" fill="#f2c14e" stroke="#1d1a17" stroke-width="2"/><rect x="9" y="17" width="6" height="4" rx="1" fill="#6e6152" stroke="#1d1a17" stroke-width="1.6"/><path d="M12 6v5M12 13v.5" stroke="#1d1a17" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div class="hint-text" id="hintText"></div>
+      <button class="hint-close" data-act="hintClose" aria-label="İpucunu kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+    </div>
+    <div id="panel" class="panel hidden"></div>
+    <div id="flash" class="flash"></div>
+
+    <!-- ================================================================ Yükleme -->
+    <section id="loadingScreen" class="screen loading">
+      <div class="screen-inner">
+        <svg class="emblem" viewBox="0 0 120 120" aria-hidden="true">
+          <ellipse cx="62" cy="108" rx="44" ry="8" fill="rgba(0,0,0,.35)"/>
+          <path d="M24 104V46h12v-8h10v8h28v-8h10v8h12v58z" fill="#e6d9bd" stroke="#1d1a17" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M20 46h80l-6-12H26z" fill="#b5542a" stroke="#1d1a17" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M50 104V82a10 10 0 0120 0v22z" fill="#3b2f25" stroke="#1d1a17" stroke-width="4"/>
+          <g class="hg"><path d="M48 50h24M48 74h24M51 50c0 9 9 8 9 12s-9 3-9 12M69 50c0 9-9 8-9 12s9 3 9 12" fill="none" stroke="#1d1a17" stroke-width="4" stroke-linecap="round"/><path d="M54 53h12l-6 7zM55 72l5-5 5 5z" fill="#d9a441"/></g>
+        </svg>
+        <h1 class="logo">ZAMAN KALESİ<small>CHRONO DEFENSE</small></h1>
+        <div class="era-ticker" id="loadEra">YIL 1000</div>
+        <div class="progress"><div class="bar" id="loadBar"></div></div>
+        <div class="load-txt" id="loadTxt">Zaman çizgisi hazırlanıyor…</div>
+      </div>
+    </section>
+
+    <!-- ================================================================ Ana menü -->
+    <section id="menuScreen" class="screen menu scroll hidden">
+      <div class="screen-inner">
+        <div class="top-badges">
+          <div class="dia-badge"><canvas class="px" width="12" height="12" data-px="dia" aria-hidden="true"></canvas><b id="menuDia">0</b></div>
+          <div class="rb-badge hidden" id="menuRb">REBIRTH 1</div>
+          <div class="name-badge hidden" id="menuName"></div>
+        </div>
+        <h1 class="logo">ZAMAN KALESİ<small>CHRONO DEFENSE</small></h1>
+        <div class="menu-btns">
+          <button class="btn primary xl" data-act="openPlay">OYNA</button>
+          <button class="btn xl" data-act="openMarket">MARKET</button>
+          <button class="btn xl" data-act="openRanking">🏆 SIRALAMALAR</button>
+          <button class="btn xl" data-act="openSettings">AYARLAR</button>
+        </div>
+        <p class="foot" id="menuFoot">Platforma dokun: kule kur · Kuleye dokun: yükselt / değiştir / sat · İki parmak: yakınlaştır</p>
+      </div>
+    </section>
+
+    <!-- ================================================================ Sefer seçimi -->
+    <section id="playScreen" class="screen scroll hidden">
+      <div class="screen-inner wide">
+        <div class="scr-head">
+          <button class="btn back" data-act="back">‹ Geri</button>
+          <h2 class="title">SEFER SEÇ</h2>
+          <div class="dia-badge"><canvas class="px" width="12" height="12" data-px="dia" aria-hidden="true"></canvas><b id="playDia">0</b></div>
+        </div>
+        <div class="rebirth-cta hidden" id="rebirthCta"></div>
+        <div class="era-row" id="eraRow"></div>
+        <div class="sel-grid">
+          <div class="sel-col">
+            <div class="sub-head">Stage</div>
+            <div class="stage-row" id="stageRow"></div>
+          </div>
+          <div class="sel-col">
+            <div class="sub-head">Cephanelik <small id="arsenalNote"></small></div>
+            <div class="arsenal-row" id="arsenalRow"></div>
+          </div>
+        </div>
+        <button class="btn primary xl start" id="btnStart" data-act="start">SAVAŞA BAŞLA</button>
+      </div>
+    </section>
+
+    <!-- ================================================================ Market -->
+    <section id="marketScreen" class="screen scroll hidden">
+      <div class="screen-inner wide">
+        <div class="scr-head">
+          <button class="btn back" data-act="back">‹ Geri</button>
+          <h2 class="title">MARKET</h2>
+          <div class="dia-badge"><canvas class="px" width="12" height="12" data-px="dia" aria-hidden="true"></canvas><b id="marketDia">0</b></div>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-act="mkTab" data-tab="dia" role="tab">💎 Elmas</button>
+          <button class="tab" data-act="mkTab" data-tab="bundle" role="tab">🎁 Özel Paketler</button>
+          <button class="tab" data-act="mkTab" data-tab="tower" role="tab">🛒 Kule Aç</button>
+        </div>
+        <p class="sandbox-note hidden" id="sandboxNote">TEST MODU: Satın almalar sandbox'ta simüle edilir, gerçek ödeme alınmaz.</p>
+        <!-- Elmas paketleri -->
+        <div class="mk-pane" id="paneDia">
+          <div class="pack-grid" id="mkPacks"></div>
+        </div>
+        <!-- Tek seferlik paketler -->
+        <div class="mk-pane hidden" id="paneBundle">
+          <div class="bundle-grid" id="mkBundles"></div>
+        </div>
+        <!-- Kule açma (elmasla) -->
+        <div class="mk-pane hidden" id="paneTower">
+          <div class="balance-bar">Elmas bakiyen: <canvas class="px" width="12" height="12" data-px="dia" aria-hidden="true"></canvas><b id="mkBalance">0</b></div>
+          <div class="mk-grid" id="mkTowers"></div>
+          <div class="sub-head">Destek Geliştirmeleri</div>
+          <div class="mk-grid" id="mkUpgrades"></div>
+        </div>
+        <button class="btn restore" data-act="restoreIap">Satın Alımları Geri Yükle</button>
+        <a class="btn restore support-link hidden" id="supportLink" href="#" target="_blank" rel="noopener">♥ Geliştiriciyi Destekle</a>
+      </div>
+    </section>
+
+    <!-- ================================================================ Sıralamalar -->
+    <section id="rankScreen" class="screen scroll hidden">
+      <div class="screen-inner wide">
+        <div class="scr-head">
+          <button class="btn back" data-act="back">‹ Geri</button>
+          <h2 class="title">🏆 SIRALAMALAR</h2>
+          <span class="spacer"></span>
+        </div>
+        <div class="tabs" id="rankTabs" role="tablist"></div>
+        <p class="tagline" id="rankStatus"></p>
+        <div class="rank-table">
+          <div class="rank-row head"><span>#</span><span>Oyuncu</span><span>Dalga</span><span>Öldürme</span><span>Çağ</span></div>
+          <div id="rankList"></div>
+          <div class="rank-row me" id="rankMe"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ Kullanıcı adı (tek seferlik) -->
+    <section id="nameScreen" class="screen modal hidden">
+      <div class="screen-inner">
+        <div class="card">
+          <h3>Komutan, adın nedir?</h3>
+          <p>Küresel sıralamada bu adla görüneceksin. 3–12 karakter, yalnızca harf ve rakam. <b>Ad sonradan değiştirilemez.</b></p>
+          <input id="nameInput" class="name-input" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ör. Fatih34">
+          <p class="name-err" id="nameErr"></p>
+          <button class="btn primary" data-act="saveName">KAYDET</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ Ayarlar -->
+    <section id="settingsScreen" class="screen scroll hidden">
+      <div class="screen-inner">
+        <div class="scr-head">
+          <button class="btn back" data-act="back">‹ Geri</button>
+          <h2 class="title">AYARLAR</h2>
+          <span class="spacer"></span>
+        </div>
+        <div class="set-list">
+          <button class="tgl" data-act="sound" id="setSound">Ses</button>
+          <button class="tgl" data-act="haptics" id="setHaptics">Titreşim</button>
+          <button class="tgl" data-act="hints" id="setHints">İpuçları</button>
+          <button class="btn" data-act="guide">Savaş Rehberi</button>
+          <button class="btn" data-act="resetHints">İpuçlarını Sıfırla</button>
+          <button class="btn danger" data-act="resetAll">İlerlemeyi Sıfırla</button>
+          <a class="btn link-btn" href="privacy.html" target="_blank" rel="noopener">Gizlilik Politikası</a>
+        </div>
+        <p class="foot" id="settingsInfo"></p>
+      </div>
+    </section>
+
+    <!-- ================================================================ Duraklatma -->
+    <section id="pauseScreen" class="screen scroll hidden">
+      <div class="screen-inner">
+        <h2 class="title">DURAKLATILDI</h2>
+        <div class="menu-btns">
+          <button class="btn primary" data-act="resume">Devam Et</button>
+          <button class="btn" data-act="restart">Yeniden Başlat</button>
+          <button class="btn" data-act="guide">Savaş Rehberi</button>
+          <button class="btn" data-act="quit">Ana Menü</button>
+        </div>
+        <div class="toggles">
+          <button class="tgl" data-act="sound" id="tglSound">Ses</button>
+          <button class="tgl" data-act="haptics" id="tglHaptics">Titreşim</button>
+          <button class="tgl" data-act="hints" id="tglHints">İpuçları</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ Oyun sonu -->
+    <section id="endScreen" class="screen scroll hidden">
+      <div class="screen-inner">
+        <h2 class="title" id="endTitle">ZAFER!</h2>
+        <p class="tagline" id="endSub"></p>
+        <div class="new-record hidden" id="endRecord">YENİ REKOR! 🎉</div>
+        <div class="reward" id="endReward"></div>
+        <div class="reward-break" id="endBreak"></div>
+        <div class="end-notes" id="endNotes"></div>
+        <div class="end-stats" id="endStats"></div>
+        <div class="menu-btns" id="endBtns"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ Rehber -->
+    <section id="guideScreen" class="screen scroll hidden">
+      <div class="screen-inner guide">
+        <div class="scr-head">
+          <button class="btn back" data-act="closeGuide">‹ Kapat</button>
+          <h2 class="title">SAVAŞ REHBERİ</h2>
+          <span class="spacer"></span>
+        </div>
+        <p class="tagline" id="guideCtx"></p>
+        <h3>Kuleler</h3>
+        <div class="g-grid" id="guideTowers"></div>
+        <h3>Düşmanlar &amp; Zayıflık Matrisi</h3>
+        <div class="g-grid" id="guideEnemies"></div>
+        <h3>Hava Desteği</h3>
+        <div class="g-card wide"><p id="guideSupport"></p></div>
+        <h3>Hedefleme Modları</h3>
+        <div class="g-card wide">
+          <p><b>İlk</b>: kaleye en yakın düşman · <b>Son</b>: en geride kalan · <b>En Yüksek Can</b> / <b>En Düşük Can</b>: can + kalkan toplamına göre ·
+            <b class="hl">Anti-Zırh</b>: kulenin hasar tipine karşı en zayıf düşmanı önceliklendirir.</p>
+        </div>
+        <h3>Ekonomi</h3>
+        <div class="g-card wide"><p id="guideEconomy"></p></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ Onay -->
+    <section id="confirmModal" class="screen modal hidden">
+      <div class="screen-inner">
+        <div class="card">
+          <h3 id="confirmTitle">Emin misin?</h3>
+          <p id="confirmText"></p>
+          <div class="row-btns">
+            <button class="btn" data-act="confirmNo">Vazgeç</button>
+            <button class="btn primary" data-act="confirmYes" id="confirmYes">Onayla</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <noscript><p style="color:#fff;padding:24px">Bu oyun JavaScript gerektirir.</p></noscript>
+
+  <script src="js/config.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/meta.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/support.js"></script>
+  <script src="js/iap.js"></script>
+  <script src="js/leaderboard.js"></script>
+  <script src="js/hints.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
